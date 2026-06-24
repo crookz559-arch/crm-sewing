@@ -306,6 +306,18 @@ class AppLocalizationsUz extends AppLocalizations {
   String get diaryApproveSalary => 'Maoshni tasdiqlash';
 
   @override
+  String get diaryVoiceInput => 'Diktofon';
+
+  @override
+  String get diaryRecording => 'Yozilmoqda...';
+
+  @override
+  String get diaryTranscribing => 'Matnga aylantirish...';
+
+  @override
+  String get diaryTranscribeError => 'Transkriptsiya xatosi';
+
+  @override
   String get analyticsTitle => 'Tahlil';
 
   @override

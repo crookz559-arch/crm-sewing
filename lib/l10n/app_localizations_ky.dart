@@ -306,6 +306,18 @@ class AppLocalizationsKy extends AppLocalizations {
   String get diaryApproveSalary => 'Эмгек акыны бекитүү';
 
   @override
+  String get diaryVoiceInput => 'Диктофон';
+
+  @override
+  String get diaryRecording => 'Жазылууда...';
+
+  @override
+  String get diaryTranscribing => 'Которулууда...';
+
+  @override
+  String get diaryTranscribeError => 'Которуу катасы';
+
+  @override
   String get analyticsTitle => 'Аналитика';
 
   @override

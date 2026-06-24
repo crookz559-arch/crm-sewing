@@ -111,6 +111,10 @@
   "diaryApproved": "Tasdiqlangan",
   "diaryPending": "Kutilmoqda",
   "diaryApproveSalary": "Maoshni tasdiqlash",
+  "diaryVoiceInput": "Diktofon",
+  "diaryRecording": "Yozilmoqda...",
+  "diaryTranscribing": "Matnga aylantirish...",
+  "diaryTranscribeError": "Transkriptsiya xatosi",
 
   "analyticsTitle": "Tahlil",
   "analyticsRevenue": "Daromad",

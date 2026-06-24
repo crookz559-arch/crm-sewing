@@ -694,6 +694,30 @@ abstract class AppLocalizations {
   /// **'Утвердить ЗП'**
   String get diaryApproveSalary;
 
+  /// No description provided for @diaryVoiceInput.
+  ///
+  /// In ru, this message translates to:
+  /// **'Диктофон'**
+  String get diaryVoiceInput;
+
+  /// No description provided for @diaryRecording.
+  ///
+  /// In ru, this message translates to:
+  /// **'Идёт запись...'**
+  String get diaryRecording;
+
+  /// No description provided for @diaryTranscribing.
+  ///
+  /// In ru, this message translates to:
+  /// **'Расшифровка...'**
+  String get diaryTranscribing;
+
+  /// No description provided for @diaryTranscribeError.
+  ///
+  /// In ru, this message translates to:
+  /// **'Ошибка расшифровки'**
+  String get diaryTranscribeError;
+
   /// No description provided for @analyticsTitle.
   ///
   /// In ru, this message translates to:

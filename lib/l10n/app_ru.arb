@@ -111,6 +111,10 @@
   "diaryApproved": "Утверждено",
   "diaryPending": "Ожидает",
   "diaryApproveSalary": "Утвердить ЗП",
+  "diaryVoiceInput": "Диктофон",
+  "diaryRecording": "Идёт запись...",
+  "diaryTranscribing": "Расшифровка...",
+  "diaryTranscribeError": "Ошибка расшифровки",
 
   "analyticsTitle": "Аналитика",
   "analyticsRevenue": "Выручка",

@@ -111,6 +111,10 @@
   "diaryApproved": "Бекитилген",
   "diaryPending": "Күтүүдө",
   "diaryApproveSalary": "Эмгек акыны бекитүү",
+  "diaryVoiceInput": "Диктофон",
+  "diaryRecording": "Жазылууда...",
+  "diaryTranscribing": "Которулууда...",
+  "diaryTranscribeError": "Которуу катасы",
 
   "analyticsTitle": "Аналитика",
   "analyticsRevenue": "Киреше",

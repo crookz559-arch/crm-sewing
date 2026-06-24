@@ -3,10 +3,13 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:path_provider/path_provider.dart';
+import 'package:record/record.dart';
 import 'package:crm_sewing/l10n/app_localizations.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../shared/providers/auth_provider.dart';
 import '../../data/diary_repository.dart';
+import '../../data/transcription_service.dart';
 import '../../domain/diary_model.dart';
 
 class DiaryEntryFormScreen extends ConsumerStatefulWidget {
@@ -30,11 +33,17 @@ class _DiaryEntryFormScreenState
   bool _loading = false;
   bool _initialized = false;
 
+  // Dictaphone state
+  AudioRecorder? _recorder;
+  bool _isRecording = false;
+  bool _isTranscribing = false;
+
   @override
   void dispose() {
     _descCtrl.dispose();
     _qtyCtrl.dispose();
     _salaryCtrl.dispose();
+    _recorder?.dispose();
     super.dispose();
   }
 
@@ -68,6 +77,70 @@ class _DiaryEntryFormScreenState
       setState(() {
         _newPhotos.addAll(picked.map((x) => File(x.path)));
       });
+    }
+  }
+
+  Future<void> _toggleRecording() async {
+    if (_isTranscribing) return;
+
+    if (_isRecording) {
+      await _stopAndTranscribe();
+    } else {
+      await _startRecording();
+    }
+  }
+
+  Future<void> _startRecording() async {
+    _recorder ??= AudioRecorder();
+
+    if (!await _recorder!.hasPermission()) return;
+
+    final dir = await getTemporaryDirectory();
+    final path =
+        '${dir.path}/dictaphone_${DateTime.now().millisecondsSinceEpoch}.m4a';
+
+    await _recorder!.start(
+      const RecordConfig(encoder: AudioEncoder.aacLc, sampleRate: 16000),
+      path: path,
+    );
+    setState(() => _isRecording = true);
+  }
+
+  Future<void> _stopAndTranscribe() async {
+    final path = await _recorder!.stop();
+    setState(() {
+      _isRecording = false;
+      _isTranscribing = true;
+    });
+
+    try {
+      if (path == null) return;
+      final audioFile = File(path);
+      final service = ref.read(transcriptionServiceProvider);
+      final text = await service.transcribeAudio(audioFile);
+      if (mounted) {
+        final current = _descCtrl.text;
+        _descCtrl.text =
+            current.isEmpty ? text : '$current $text';
+        _descCtrl.selection = TextSelection.collapsed(
+          offset: _descCtrl.text.length,
+        );
+      }
+    } catch (e) {
+      if (mounted) {
+        final l10n = AppLocalizations.of(context)!;
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('${l10n.diaryTranscribeError}: $e')),
+        );
+      }
+    } finally {
+      if (mounted) setState(() => _isTranscribing = false);
+      // Clean up temp file
+      if (path != null) {
+        try {
+          await File(path).delete();
+        } catch (_) {}
+      }
     }
   }
 
@@ -147,18 +220,70 @@ class _DiaryEntryFormScreenState
               ),
             ),
             const SizedBox(height: 14),
-            TextFormField(
-              controller: _descCtrl,
-              decoration: InputDecoration(
-                labelText: l10n.diaryDescription,
-                prefixIcon: const Icon(Icons.description_outlined),
-                alignLabelWithHint: true,
-              ),
-              maxLines: 4,
-              textCapitalization: TextCapitalization.sentences,
-              validator: (v) =>
-                  v == null || v.trim().isEmpty ? l10n.required : null,
+
+            // Description with dictaphone button
+            Stack(
+              alignment: Alignment.bottomRight,
+              children: [
+                TextFormField(
+                  controller: _descCtrl,
+                  decoration: InputDecoration(
+                    labelText: l10n.diaryDescription,
+                    prefixIcon: const Icon(Icons.description_outlined),
+                    alignLabelWithHint: true,
+                    // Extra right padding so text doesn't overlap the mic button
+                    contentPadding: const EdgeInsets.fromLTRB(12, 16, 56, 16),
+                  ),
+                  maxLines: 4,
+                  textCapitalization: TextCapitalization.sentences,
+                  validator: (v) =>
+                      v == null || v.trim().isEmpty ? l10n.required : null,
+                ),
+                Padding(
+                  padding: const EdgeInsets.only(right: 6, bottom: 6),
+                  child: _DictaphoneButton(
+                    isRecording: _isRecording,
+                    isTranscribing: _isTranscribing,
+                    onTap: _toggleRecording,
+                    tooltip: _isRecording
+                        ? l10n.diaryRecording
+                        : _isTranscribing
+                            ? l10n.diaryTranscribing
+                            : l10n.diaryVoiceInput,
+                  ),
+                ),
+              ],
             ),
+
+            // Recording / transcribing status banner
+            if (_isRecording || _isTranscribing)
+              Padding(
+                padding: const EdgeInsets.only(top: 6),
+                child: Row(
+                  children: [
+                    SizedBox(
+                      width: 14,
+                      height: 14,
+                      child: _isTranscribing
+                          ? const CircularProgressIndicator(strokeWidth: 2)
+                          : const _PulsingDot(),
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      _isTranscribing
+                          ? l10n.diaryTranscribing
+                          : l10n.diaryRecording,
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: _isTranscribing
+                            ? Colors.grey
+                            : Colors.red.shade700,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+
             const SizedBox(height: 14),
             TextFormField(
               controller: _qtyCtrl,
@@ -247,6 +372,92 @@ class _DiaryEntryFormScreenState
                   : Text(l10n.save),
             ),
           ],
+        ),
+      ),
+    );
+  }
+}
+
+class _DictaphoneButton extends StatelessWidget {
+  final bool isRecording;
+  final bool isTranscribing;
+  final VoidCallback onTap;
+  final String tooltip;
+
+  const _DictaphoneButton({
+    required this.isRecording,
+    required this.isTranscribing,
+    required this.onTap,
+    required this.tooltip,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final color = isRecording
+        ? Colors.red
+        : isTranscribing
+            ? Colors.grey
+            : AppColors.primary;
+
+    return Tooltip(
+      message: tooltip,
+      child: InkWell(
+        onTap: isTranscribing ? null : onTap,
+        borderRadius: BorderRadius.circular(20),
+        child: Container(
+          width: 36,
+          height: 36,
+          decoration: BoxDecoration(
+            color: color.withOpacity(0.12),
+            shape: BoxShape.circle,
+          ),
+          child: Icon(
+            isRecording ? Icons.stop_rounded : Icons.mic_outlined,
+            size: 20,
+            color: color,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _PulsingDot extends StatefulWidget {
+  const _PulsingDot();
+
+  @override
+  State<_PulsingDot> createState() => _PulsingDotState();
+}
+
+class _PulsingDotState extends State<_PulsingDot>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _ctrl;
+  late final Animation<double> _anim;
+
+  @override
+  void initState() {
+    super.initState();
+    _ctrl = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 700),
+    )..repeat(reverse: true);
+    _anim = Tween<double>(begin: 0.3, end: 1.0).animate(_ctrl);
+  }
+
+  @override
+  void dispose() {
+    _ctrl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return FadeTransition(
+      opacity: _anim,
+      child: DecoratedBox(
+        decoration: BoxDecoration(
+          color: Colors.red.shade700,
+          shape: BoxShape.circle,
         ),
       ),
     );

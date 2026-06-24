@@ -306,6 +306,18 @@ class AppLocalizationsRu extends AppLocalizations {
   String get diaryApproveSalary => 'Утвердить ЗП';
 
   @override
+  String get diaryVoiceInput => 'Диктофон';
+
+  @override
+  String get diaryRecording => 'Идёт запись...';
+
+  @override
+  String get diaryTranscribing => 'Расшифровка...';
+
+  @override
+  String get diaryTranscribeError => 'Ошибка расшифровки';
+
+  @override
   String get analyticsTitle => 'Аналитика';
 
   @override
